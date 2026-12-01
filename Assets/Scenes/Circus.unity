@@ -237,7 +237,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6138043921473953259, guid: 0d2b9188252a78b4298fb8e34d9229ee, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1
+      value: 2.03
       objectReference: {fileID: 0}
     - target: {fileID: 6138043921473953259, guid: 0d2b9188252a78b4298fb8e34d9229ee, type: 3}
       propertyPath: m_LocalPosition.z
@@ -702,7 +702,7 @@ GameObject:
   m_Component:
   - component: {fileID: 605436684}
   - component: {fileID: 605436685}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: 3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -755,7 +755,7 @@ GameObject:
   m_Component:
   - component: {fileID: 659059302}
   - component: {fileID: 659059303}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: 5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -808,7 +808,7 @@ GameObject:
   m_Component:
   - component: {fileID: 992799764}
   - component: {fileID: 992799765}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: 1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1262,7 +1262,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1084862135}
   - component: {fileID: 1084862136}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: 6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1424,6 +1424,7 @@ GameObject:
   - component: {fileID: 1342811914}
   - component: {fileID: 1342811915}
   - component: {fileID: 1342811916}
+  - component: {fileID: 1342811917}
   m_Layer: 0
   m_Name: ScriptHolder
   m_TagString: Untagged
@@ -1527,6 +1528,19 @@ MonoBehaviour:
   - {fileID: 2384382216340808695, guid: 73390005ea026a44d820b1b44ead685c, type: 3}
   - {fileID: 4756739507893611019, guid: 11625a075530bab408bd04e057ef7e5a, type: 3}
   spawnPoint: {fileID: 1963124153}
+--- !u!114 &1342811917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1342811910}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d09622412b2cdb438e2fec881007335, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rolledNumberText: {fileID: 1064911759}
 --- !u!1 &1501099568
 GameObject:
   m_ObjectHideFlags: 0
@@ -1563,7 +1577,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 5.8089, y: -349}
+  m_AnchoredPosition: {x: 768, y: 297}
   m_SizeDelta: {x: 340, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1501099571
@@ -1882,7 +1896,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 5.8088, y: -194}
+  m_AnchoredPosition: {x: 772, y: 168}
   m_SizeDelta: {x: 340, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1855318746
@@ -2033,7 +2047,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1982134417}
   - component: {fileID: 1982134418}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: 4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -2088,6 +2102,7 @@ GameObject:
   - component: {fileID: 2052003682}
   - component: {fileID: 2052003681}
   - component: {fileID: 2052003680}
+  - component: {fileID: 2052003684}
   m_Layer: 0
   m_Name: Board
   m_TagString: Untagged
@@ -2184,6 +2199,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2052003684
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2052003679}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cdfd52f339034ac4abf0b6a27f525ddf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &2075702838
 GameObject:
   m_ObjectHideFlags: 0
