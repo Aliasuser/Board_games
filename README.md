@@ -1,20 +1,6 @@
 # Cirka galda spēle
 
-Vairāku spēlētāju galda spēle, kas veidota ar Unity. Spēlētājs izvēlas tēlu, ievada savu vārdu un sacenšas ar datora pretiniekiem (botiem), metot 3D kauliņu un lecot pa 20 lauciņu laukumu. Uzvar tas, kurš pirmais sasniedz finišu.
-
-## Prasības
-
-- Unity
-- Universal Render Pipeline (URP)
-- TextMesh Pro, Input System (iekļauti projektā)
-
-## Palaišana
-
-1. Atver projektu Unity Hub.
-2. Atver ainu `Assets/Scenes/MainMenu.unity`.
-3. Spied **Play**.
-
-Spēli vienmēr vajadzētu sākt no galvenās izvēlnes, jo tur tiek izvēlēts tēls, vārds un botu skaits.
+Vairāku spēlētāju galda spēle, kas veidota ar Unity. Spēlētājs izvēlas tēlu, ievada savu vārdu un sacenšas ar datora pretiniekiem, metot 3D kauliņu un lecot pa 20 lauciņu laukumu. Uzvar tas, kurš pirmais sasniedz finišu.
 
 ## Kā spēlēt
 
