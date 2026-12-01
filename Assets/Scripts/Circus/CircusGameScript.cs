@@ -16,6 +16,13 @@ public class CircusGameScript : MonoBehaviour
     public TMP_Text turnText;
     public TMP_Text messageText;
 
+    [Header("Game Over screen")]
+    public GameObject gameOverScreen;
+    public TMP_Text gameOverWinnerText;
+    public TMP_Text gameOverScoreText;
+    [Tooltip("Seconds of victory dance before the Game Over screen appears.")]
+    public float gameOverDelay = 2f;
+
     [Header("Turns")]
     [Tooltip("Bots roll the dice on their own.")]
     public bool autoRollBots = true;
@@ -260,11 +267,14 @@ public class CircusGameScript : MonoBehaviour
         current = (current + 1) % players.Count;
     }
 
-    // Tile effect. Effects don't chain: landing on another special tile after +2 does nothing until next time.
-    IEnumerator ApplyTile(Player p, System.Action<bool> extraRoll)
+    // Tile effect. After a +N / -N jump, the tile you land on also counts if it is Roll Again or Skip
+    // (allowJump = false there, so a second jump can't happen and +2 / -2 tiles can't loop forever).
+    IEnumerator ApplyTile(Player p, System.Action<bool> extraRoll, bool allowJump = true)
     {
         TileScript tile = board.GetTile(p.tile);
         extraRoll(false);
+        bool jumps = tile.type == TileType.Forward || tile.type == TileType.Back;
+        if (jumps && !allowJump) yield break;
         if (tile.IsBad) p.badTiles++;
 
         switch (tile.type)
@@ -273,12 +283,14 @@ public class CircusGameScript : MonoBehaviour
                 ShowMessage("Lucky! " + p.name + " jumps forward " + tile.amount, 1.8f);
                 yield return new WaitForSeconds(0.6f);
                 yield return Move(p, tile.amount);
+                yield return LandingAfterJump(p, extraRoll);
                 break;
 
             case TileType.Back:
                 ShowMessage("Oh no! " + p.name + " falls back " + tile.amount, 1.8f);
                 yield return new WaitForSeconds(0.6f);
                 yield return Move(p, -tile.amount);
+                yield return LandingAfterJump(p, extraRoll);
                 break;
 
             case TileType.ExtraRoll:
@@ -291,6 +303,15 @@ public class CircusGameScript : MonoBehaviour
                 p.skipTurns = 1;
                 break;
         }
+    }
+
+    // The tile reached by a jump: Roll Again / Skip still work (the finish is checked by the game loop).
+    IEnumerator LandingAfterJump(Player p, System.Action<bool> extraRoll)
+    {
+        TileType landed = board.GetTile(p.tile).type;
+        if (landed != TileType.ExtraRoll && landed != TileType.SkipTurn) yield break;
+        yield return new WaitForSeconds(0.6f);
+        yield return ApplyTile(p, extraRoll, false);
     }
 
     // Moves a character by "steps" tiles (negative = backwards), one hop at a time.
@@ -349,12 +370,28 @@ public class CircusGameScript : MonoBehaviour
         int score = LeaderboardData.CalculateScore(seconds, p.badTiles);
         int rank = LeaderboardData.Add(p.name, p.characterIndex, seconds, p.badTiles);
 
-        SetTurn(p.isHuman ? "You win, " + p.name + "!" : p.name + " wins!");
-        string result = "Score " + score + " P  -  time " + LeaderboardData.FormatTime(seconds) + ", bad tiles " + p.badTiles;
-        if (rank > 0) result += "  -  #" + rank + " on the leaderboard!";
-        ShowMessage(result + "\nPress Esc for the menu", 0f);
+        string winnerLine = p.isHuman ? "You win, " + p.name + "!" : p.name + " wins!";
+        SetTurn(winnerLine);
+        ShowMessage("", 0f);
         PlayerPrefs.SetString("LastWinner", p.name);
+
+        // No pause menu once the game is over - the Game Over screen has its own buttons.
+        PauseGameScript pause = FindFirstObjectByType<PauseGameScript>();
+        if (pause != null) pause.enabled = false;
+
+        string result = "Score: " + score + " P\nTime: " + LeaderboardData.FormatTime(seconds) + "   Bad tiles: " + p.badTiles;
+        if (rank > 0) result += "\n#" + rank + " on the leaderboard!";
+
         StartCoroutine(VictoryDance(p));
+        StartCoroutine(ShowGameOver(winnerLine, result));
+    }
+
+    IEnumerator ShowGameOver(string winnerLine, string result)
+    {
+        yield return new WaitForSeconds(gameOverDelay);   // let the winner celebrate first
+        if (gameOverWinnerText != null) gameOverWinnerText.text = winnerLine;
+        if (gameOverScoreText != null) gameOverScoreText.text = result;
+        if (gameOverScreen != null) gameOverScreen.SetActive(true);
     }
 
     IEnumerator VictoryDance(Player p)
