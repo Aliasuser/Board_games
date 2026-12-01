@@ -790,8 +790,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: Your turn! Click the dice
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 125cb55b44b24c4393181402bc6200e6, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 9ce9b3fa5c72d1c4a934cd7c2ca03bb0, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
+  m_sharedMaterial: {fileID: 2164040, guid: 5302535af1044152a457ed104f1f4b91, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -10810,6 +10810,7 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 6fdfcd4167ed5e7488584241bb671bb2, type: 3}
   - {fileID: 2800000, guid: 44a99ee545fd8ba46a452b12c1f9378b, type: 3}
   - {fileID: 2800000, guid: 8ea795c067613354898068091ffc7130, type: 3}
+  - {fileID: 2800000, guid: b017dfab3916c1342b99c499d7ab500b, type: 3}
 --- !u!114 &1342811913
 MonoBehaviour:
   m_ObjectHideFlags: 0
