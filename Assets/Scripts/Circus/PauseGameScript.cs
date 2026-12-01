@@ -2,10 +2,10 @@ using UnityEngine;
 
 public class PauseGameScript : MonoBehaviour
 {
-    [Tooltip("PauseScreen objekts Canvas iekšā (ar Continue, Settings, Leaderboard, Menu pogām).")]
+    [Tooltip("PauseScreen object inside the Canvas (Continue, Settings, Leaderboard, Menu buttons).")]
     public GameObject pauseScreen;
 
-    [Tooltip("Kauliņa skripts - pauzes laikā to atslēdz, lai kauliņu nevar uzmest.")]
+    [Tooltip("Dice script - disabled while paused so the dice cannot be rolled.")]
     public DiceRollScript diceRollScript;
 
     public static bool IsPaused { get; private set; }
@@ -17,7 +17,7 @@ public class PauseGameScript : MonoBehaviour
 
     void Start()
     {
-        // Spēle sākas nenopauzēta un pauzes ekrāns paslēpts.
+        // The game starts unpaused with the pause screen hidden.
         Resume();
     }
 
@@ -33,12 +33,12 @@ public class PauseGameScript : MonoBehaviour
     public void Pause()
     {
         IsPaused = true;
-        Time.timeScale = 0f;                 // aptur fiziku, animācijas, WaitForSeconds
+        Time.timeScale = 0f;                 // stops physics, animations, WaitForSeconds
         if (pauseScreen != null) pauseScreen.SetActive(true);
         if (diceRollScript != null) diceRollScript.enabled = false;
     }
 
-    // Piesaisti šo Continue pogas OnClick.
+    // Hook this up to the Continue button OnClick.
     public void Resume()
     {
         IsPaused = false;
@@ -49,7 +49,7 @@ public class PauseGameScript : MonoBehaviour
 
     void OnDestroy()
     {
-        // Ja scēnu nomaina pauzes laikā, nākamā scēna nedrīkst palikt "sasalusi".
+        // If the scene changes while paused, the next scene must not stay frozen.
         Time.timeScale = 1f;
         IsPaused = false;
     }

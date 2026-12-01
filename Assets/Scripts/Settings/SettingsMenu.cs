@@ -161,13 +161,14 @@ public class SettingsMenu : MonoBehaviour
         SetStatus("Settings saved!", 2f);
     }
 
-    // 2.7 Back to main menu (unsaved changes are undone)
+    // 2.7 Back to the main menu or the game (unsaved changes are undone)
     public void BackToMenu()
     {
         if (HasUnsavedChanges()) GameSettings.Load();
 
-        if (sceneChanger != null) sceneChanger.LoadScene(mainMenuScene);
-        else UnityEngine.SceneManagement.SceneManager.LoadScene(mainMenuScene);
+        // Back to the game if Settings was opened from the pause menu, otherwise to the main menu.
+        if (sceneChanger != null) sceneChanger.Back();
+        else UnityEngine.SceneManagement.SceneManager.LoadScene(GameSave.ReturnToGame ? "Circus" : mainMenuScene);
     }
 
     // ================= Helpers =================

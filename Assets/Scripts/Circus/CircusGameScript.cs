@@ -3,34 +3,38 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-// Cirka galda spēles loģika: gājieni pēc kārtas, kauliņa metiens,
-// tēli lec pa lauciņiem, "labie" un "kaitējošie" lauciņi.
+// Circus board game logic: turns in order (human player always first), dice rolls,
+// characters hopping tile by tile, and good / bad tiles.
 public class CircusGameScript : MonoBehaviour
 {
-    [Header("Atsauces (ja tukšas, atrod pašas)")]
+    [Header("References (found automatically if empty)")]
     public BoardScript board;
     public PlayerScript playerScript;
     public DiceRollScript dice;
-    public Canvas canvas;
 
-    [Header("Gājieni")]
-    [Tooltip("Pretinieki (visi, izņemot pirmo spēlētāju) met kauliņu paši.")]
+    [Header("UI")]
+    public TMP_Text turnText;
+    public TMP_Text messageText;
+
+    [Header("Turns")]
+    [Tooltip("Bots roll the dice on their own.")]
     public bool autoRollBots = true;
     public float botRollDelay = 1.2f;
 
-    [Header("Lēkšana")]
+    [Header("Hopping")]
     public float hopDuration = 0.35f;
     public float hopHeight = 0.8f;
     public float pauseBetweenHops = 0.08f;
-    [Tooltip("Cik augstu virs lauciņa virsmas atrodas tēla saknes objekts.")]
-    public float standOffsetY = 0.1f;
-    [Tooltip("Ieliec ķeksi, ja tēlu spraiti sākotnēji skatās pa labi.")]
-    public bool spritesFaceRight = true;
+    [Tooltip("Extra gap between the character's feet and the tile surface.")]
+    public float standOffsetY = 0.02f;
 
-    [Header("Kamera")]
-    public bool positionCamera = true;
-    public Vector3 cameraPosition = new Vector3(0f, 14f, -14f);
-    public Vector3 cameraLookAt = new Vector3(0f, 0f, 0.8f);
+    [Header("Characters")]
+    [Tooltip("Characters are scaled by this on the board so they read well from the camera.")]
+    public float characterScale = 2f;
+    [Tooltip("Tilt the flat sprites back so they face the camera.")]
+    public bool faceCamera = true;
+    [Tooltip("Tick if the character sprites face right by default.")]
+    public bool spritesFaceRight = true;
 
     class Player
     {
@@ -40,6 +44,9 @@ public class CircusGameScript : MonoBehaviour
         public int tile;
         public int slot;
         public int skipTurns;
+        public float feet;   // distance from the root down to the bottom of the sprite
+        public int characterIndex;
+        public int badTiles; // how many times this player landed on a bad tile
         public Animator animator;
         public SpriteRenderer sprite;
     }
@@ -48,8 +55,10 @@ public class CircusGameScript : MonoBehaviour
     int current;
     int rolledNumber;
     bool gameOver;
-    TextMeshProUGUI turnText;
-    TextMeshProUGUI messageText;
+    float gameStartTime;
+    bool started;
+    bool waitingForRoll;          // true while the current player still has to roll (a clean save point)
+    GameSave.Data turnSnapshot;   // state at the start of the current turn
     Coroutine messageRoutine;
 
     void Awake()
@@ -57,7 +66,6 @@ public class CircusGameScript : MonoBehaviour
         if (board == null) board = FindFirstObjectByType<BoardScript>();
         if (playerScript == null) playerScript = FindFirstObjectByType<PlayerScript>();
         if (dice == null) dice = FindFirstObjectByType<DiceRollScript>();
-        if (canvas == null) canvas = FindFirstObjectByType<Canvas>();
     }
 
     void OnEnable()
@@ -74,42 +82,59 @@ public class CircusGameScript : MonoBehaviour
     {
         if (board == null || playerScript == null || dice == null)
         {
-            Debug.LogError("CircusGameScript: scēnā trūkst BoardScript, PlayerScript vai DiceRollScript.");
+            Debug.LogError("CircusGameScript: BoardScript, PlayerScript or DiceRollScript is missing in the scene.");
             yield break;
         }
 
-        if (positionCamera && Camera.main != null)
-        {
-            Camera.main.transform.position = cameraPosition;
-            Camera.main.transform.LookAt(cameraLookAt);
-        }
-
-        CreateUI();
         dice.canRoll = false;
+        SetMessage("");
 
-        // Pagaidām, kamēr PlayerScript uzspawno tēlus.
+        // Wait for PlayerScript to spawn the characters.
         yield return null;
         while (playerScript.SpawnedPlayers.Count == 0) yield return null;
+
+        GameSave.Data save = playerScript.LoadedSave;
+        if (save != null && save.tileCount != board.TileCount) save = null;   // board changed, can't continue
 
         for (int i = 0; i < playerScript.SpawnedPlayers.Count; i++)
         {
             GameObject go = playerScript.SpawnedPlayers[i];
             NameScript ns = go.GetComponent<NameScript>();
+            GameSave.SavedPlayer saved = save != null && i < save.players.Count ? save.players[i] : null;
             var p = new Player
             {
                 go = go,
                 name = ns != null ? ns.PlayerName : go.name,
                 isHuman = i == 0,
-                tile = 0,
+                tile = saved != null ? Mathf.Clamp(saved.tile, 0, board.LastIndex) : 0,
+                skipTurns = saved != null ? saved.skipTurns : 0,
+                badTiles = saved != null ? saved.badTiles : 0,
                 slot = i,
+                characterIndex = i < playerScript.SpawnedCharacterIndices.Count ? playerScript.SpawnedCharacterIndices[i] : 0,
                 animator = go.GetComponentInChildren<Animator>(),
                 sprite = go.GetComponentInChildren<SpriteRenderer>(),
             };
-            go.transform.position = StandPosition(p, 0);
+            go.transform.localScale *= characterScale;
+            if (faceCamera && Camera.main != null)
+                go.transform.rotation = Quaternion.Euler(Camera.main.transform.eulerAngles.x, 0f, 0f);
+            if (p.sprite != null) p.feet = go.transform.position.y - p.sprite.bounds.min.y;
+            go.transform.position = StandPosition(p, p.tile);
             SetWalking(p, false);
             players.Add(p);
         }
 
+        if (save != null)
+        {
+            current = Mathf.Clamp(save.currentPlayer, 0, players.Count - 1);
+            gameStartTime = Time.time - save.elapsedSeconds;
+            ShowMessage("Game continued!", 2f);
+        }
+        else
+        {
+            current = 0;                 // the human player always goes first
+            gameStartTime = Time.time;   // scaled time, so time spent paused doesn't count
+        }
+        started = true;
         StartCoroutine(GameLoop());
     }
 
@@ -120,24 +145,28 @@ public class CircusGameScript : MonoBehaviour
 
     IEnumerator GameLoop()
     {
-        current = 0;
         while (!gameOver)
         {
             Player p = players[current];
 
+            // Autosave at the start of every turn.
+            turnSnapshot = CreateSnapshot();
+            GameSave.Save(turnSnapshot);
+            waitingForRoll = true;
+
             if (p.skipTurns > 0)
             {
                 p.skipTurns--;
-                ShowMessage(p.name + " izlaiž gājienu!", 1.5f);
+                ShowMessage(p.name + " skips this turn!", 1.5f);
                 yield return new WaitForSeconds(1.5f);
                 NextPlayer();
                 continue;
             }
 
             bool botTurn = !p.isHuman && autoRollBots;
-            SetTurnText("Gājiens: " + p.name + (botTurn ? "" : "  -  uzspied uz kauliņa!"));
+            SetTurn(botTurn ? p.name + "'s turn - rolling..." : "Your turn, " + p.name + "! Click the dice");
 
-            // Gaida kauliņa metienu.
+            // Wait for the dice roll.
             rolledNumber = 0;
             dice.canRoll = !botTurn;
             float botTimer = 0f;
@@ -155,9 +184,10 @@ public class CircusGameScript : MonoBehaviour
                 yield return null;
             }
             dice.canRoll = false;
+            waitingForRoll = false;
             int roll = rolledNumber;
 
-            ShowMessage(p.name + " uzmeta " + roll + "!", 1.2f);
+            ShowMessage(p.name + " rolled " + roll + "!", 1.2f);
             yield return new WaitForSeconds(0.5f);
 
             yield return Move(p, roll);
@@ -183,44 +213,87 @@ public class CircusGameScript : MonoBehaviour
         }
     }
 
+    // ---------- Saving ----------
+
+    GameSave.Data CreateSnapshot()
+    {
+        var data = new GameSave.Data
+        {
+            currentPlayer = current,
+            elapsedSeconds = Time.time - gameStartTime,
+            tileCount = board.TileCount,
+        };
+        foreach (Player p in players)
+        {
+            data.players.Add(new GameSave.SavedPlayer
+            {
+                name = p.name,
+                characterIndex = p.characterIndex,
+                isHuman = p.isHuman,
+                tile = p.tile,
+                skipTurns = p.skipTurns,
+                badTiles = p.badTiles,
+            });
+        }
+        return data;
+    }
+
+    // Saves the game in progress. Returns false if there is nothing to save (not started / already won).
+    // While waiting for a roll the exact current state is saved; in the middle of a move
+    // the state from the start of this turn is used (with the up-to-date play time).
+    public bool SaveProgress()
+    {
+        if (!started || gameOver || players.Count == 0) return false;
+        GameSave.Data data = waitingForRoll || turnSnapshot == null ? CreateSnapshot() : turnSnapshot;
+        data.elapsedSeconds = Time.time - gameStartTime;
+        GameSave.Save(data);
+        return true;
+    }
+
+    void OnApplicationQuit()
+    {
+        SaveProgress();
+    }
+
     void NextPlayer()
     {
         current = (current + 1) % players.Count;
     }
 
-    // Lauciņa efekts. Efekti neķēdējas: ja pēc +2 nonāk uz cita īpaša lauciņa, tas nostrādā tikai nākamreiz.
+    // Tile effect. Effects don't chain: landing on another special tile after +2 does nothing until next time.
     IEnumerator ApplyTile(Player p, System.Action<bool> extraRoll)
     {
-        TileDef tile = board.GetTile(p.tile);
+        TileScript tile = board.GetTile(p.tile);
         extraRoll(false);
+        if (tile.IsBad) p.badTiles++;
 
         switch (tile.type)
         {
             case TileType.Forward:
-                ShowMessage("Labais lauciņš! " + p.name + " lec +" + tile.amount, 1.8f);
+                ShowMessage("Lucky! " + p.name + " jumps forward " + tile.amount, 1.8f);
                 yield return new WaitForSeconds(0.6f);
                 yield return Move(p, tile.amount);
                 break;
 
             case TileType.Back:
-                ShowMessage("Ak nē! " + p.name + " krīt atpakaļ -" + tile.amount, 1.8f);
+                ShowMessage("Oh no! " + p.name + " falls back " + tile.amount, 1.8f);
                 yield return new WaitForSeconds(0.6f);
                 yield return Move(p, -tile.amount);
                 break;
 
             case TileType.ExtraRoll:
-                ShowMessage(p.name + " met vēlreiz!", 1.8f);
+                ShowMessage(p.name + " rolls again!", 1.8f);
                 extraRoll(true);
                 break;
 
             case TileType.SkipTurn:
-                ShowMessage(p.name + " izlaidīs nākamo gājienu!", 1.8f);
+                ShowMessage(p.name + " will skip the next turn!", 1.8f);
                 p.skipTurns = 1;
                 break;
         }
     }
 
-    // Pārvieto tēlu par "steps" lauciņiem (negatīvs - atpakaļ), lecot pa vienam.
+    // Moves a character by "steps" tiles (negative = backwards), one hop at a time.
     IEnumerator Move(Player p, int steps)
     {
         int dir = steps > 0 ? 1 : -1;
@@ -228,7 +301,7 @@ public class CircusGameScript : MonoBehaviour
         for (int i = 0; i < Mathf.Abs(steps); i++)
         {
             int next = p.tile + dir;
-            if (next < 0 || next > board.LastIndex) break;   // finišā apstājas
+            if (next < 0 || next > board.LastIndex) break;   // stops at the finish
             yield return Hop(p, next);
             if (pauseBetweenHops > 0f) yield return new WaitForSeconds(pauseBetweenHops);
         }
@@ -255,7 +328,7 @@ public class CircusGameScript : MonoBehaviour
         p.go.transform.position = to;
         p.tile = targetTile;
 
-        // Neliels "saplakums" piezemējoties.
+        // Small squash on landing.
         float squash = 0f;
         while (squash < 1f)
         {
@@ -270,9 +343,16 @@ public class CircusGameScript : MonoBehaviour
     void Win(Player p)
     {
         gameOver = true;
+        GameSave.Delete();   // finished games can't be continued
         dice.canRoll = false;
-        SetTurnText(p.name + " uzvarēja!");
-        ShowMessage("Spied Esc, lai izietu uz izvēlni", 0f);
+        float seconds = Time.time - gameStartTime;
+        int score = LeaderboardData.CalculateScore(seconds, p.badTiles);
+        int rank = LeaderboardData.Add(p.name, p.characterIndex, seconds, p.badTiles);
+
+        SetTurn(p.isHuman ? "You win, " + p.name + "!" : p.name + " wins!");
+        string result = "Score " + score + " P  -  time " + LeaderboardData.FormatTime(seconds) + ", bad tiles " + p.badTiles;
+        if (rank > 0) result += "  -  #" + rank + " on the leaderboard!";
+        ShowMessage(result + "\nPress Esc for the menu", 0f);
         PlayerPrefs.SetString("LastWinner", p.name);
         StartCoroutine(VictoryDance(p));
     }
@@ -290,7 +370,7 @@ public class CircusGameScript : MonoBehaviour
 
     Vector3 StandPosition(Player p, int tile)
     {
-        return board.GetStandPosition(tile, p.slot) + Vector3.up * standOffsetY;
+        return board.GetStandPosition(tile, p.slot) + Vector3.up * (p.feet + standOffsetY);
     }
 
     void Face(Player p, float dx)
@@ -321,54 +401,26 @@ public class CircusGameScript : MonoBehaviour
 
     // ---------- UI ----------
 
-    void CreateUI()
-    {
-        if (canvas == null) return;
-        TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts & Materials/Bangers SDF");
-        turnText = CreateText("TurnText", font, 52, new Vector2(0f, -20f));
-        messageText = CreateText("MessageText", font, 40, new Vector2(0f, -85f));
-        messageText.color = new Color(1f, 0.9f, 0.3f);
-        messageText.text = "";
-    }
-
-    TextMeshProUGUI CreateText(string objName, TMP_FontAsset font, float size, Vector2 anchoredPos)
-    {
-        var go = new GameObject(objName, typeof(RectTransform));
-        go.transform.SetParent(canvas.transform, false);
-        go.transform.SetSiblingIndex(0);   // zem pauzes ekrāna un fade pārklājuma
-        var rt = (RectTransform)go.transform;
-        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 1f);
-        rt.pivot = new Vector2(0.5f, 1f);
-        rt.anchoredPosition = anchoredPos;
-        rt.sizeDelta = new Vector2(1100f, 70f);
-
-        var text = go.AddComponent<TextMeshProUGUI>();
-        if (font != null) text.font = font;
-        text.fontSize = size;
-        text.alignment = TextAlignmentOptions.Center;
-        text.color = Color.white;
-        text.outlineWidth = 0.25f;
-        text.outlineColor = new Color32(0, 0, 0, 255);
-        text.raycastTarget = false;
-        return text;
-    }
-
-    void SetTurnText(string msg)
+    void SetTurn(string msg)
     {
         if (turnText != null) turnText.text = msg;
     }
 
+    void SetMessage(string msg)
+    {
+        if (messageText != null) messageText.text = msg;
+    }
+
     void ShowMessage(string msg, float duration)
     {
-        if (messageText == null) return;
         if (messageRoutine != null) StopCoroutine(messageRoutine);
-        messageText.text = msg;
+        SetMessage(msg);
         if (duration > 0f) messageRoutine = StartCoroutine(ClearMessage(duration));
     }
 
     IEnumerator ClearMessage(float duration)
     {
         yield return new WaitForSeconds(duration);
-        messageText.text = "";
+        SetMessage("");
     }
 }

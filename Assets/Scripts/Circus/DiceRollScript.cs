@@ -10,10 +10,10 @@ public class DiceRollScript : MonoBehaviour
     public bool isLanded = false;
     public bool firstThrow = false;
 
-    [Tooltip("Vai spēlētājs drīkst ar peli uzmest kauliņu (spēles loģika to ieslēdz/izslēdz).")]
+    [Tooltip("Whether the player may roll the dice with the mouse (toggled by the game logic).")]
     public bool canRoll = true;
 
-    // Izsauc, kad kauliņš pēc metiena ir apstājies. Parametrs - uzmestais skaitlis.
+    // Fired when the dice has stopped after a roll. Parameter = rolled number.
     public event System.Action<int> OnDiceLanded;
 
     bool rolling;
@@ -40,7 +40,7 @@ public class DiceRollScript : MonoBehaviour
     {
         if (rb == null) return;
 
-        // Metiens beidzies - paziņo rezultātu.
+        // Roll finished - report the result.
         if (rolling && isLanded && Time.time - rollStartTime > 0.5f)
         {
             rolling = false;
@@ -48,8 +48,20 @@ public class DiceRollScript : MonoBehaviour
                 OnDiceLanded?.Invoke(number);
         }
 
-        // Drošības tīkls: kauliņš stāv uz vietas, bet neviena puse nav nolasīta
-        // (uzkrita uz šķautnes, nokrita no galda u.c.) - metam vēlreiz.
+        // Safety net: the dice escaped the table and is falling - put it back and roll again.
+        if (rolling && transform.position.y < pos.y - 5f)
+        {
+            Debug.Log("Dice fell off the table - rolling again.");
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+            transform.position = pos;
+            rolling = false;
+            RollDice();
+            return;
+        }
+
+        // Safety net: the dice is still but no face was read
+        // (landed on an edge, fell off the board, ...) - roll again.
         if (rolling && !isLanded && Time.time - rollStartTime > 1f)
         {
             if (rb.linearVelocity.sqrMagnitude < 0.0001f && rb.angularVelocity.sqrMagnitude < 0.0001f)
@@ -57,10 +69,10 @@ public class DiceRollScript : MonoBehaviour
                 stillTime += Time.deltaTime;
                 if (stillTime > 1.5f)
                 {
-                    Debug.Log("Kauliņš apstājās bez rezultāta - metam vēlreiz.");
+                    Debug.Log("Dice stopped without a result - rolling again.");
                     rolling = false;
                     if (transform.position.y < pos.y - 3f || Vector3.Distance(transform.position, pos) > 8f)
-                        transform.position = pos;   // nokrita no galda - atpakaļ sākumā
+                        transform.position = pos;   // fell off the board - back to the start
                     RollDice();
                 }
             }
