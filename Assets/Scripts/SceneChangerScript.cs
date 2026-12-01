@@ -28,7 +28,7 @@ public class SceneChangerScript : MonoBehaviour
     {
         if(string.Equals(action, "quit", StringComparison.OrdinalIgnoreCase))
         {
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSecondsRealtime(0.5f);
             //PlayerPrefs.DeleteAll();
             yield return fadeScript.FadeOut(0.5f);
             Application.Quit();
@@ -48,20 +48,24 @@ public class SceneChangerScript : MonoBehaviour
         {
             yield return fadeScript.FadeOut(0.5f);
             saveLoadScript.SavePlayerData(charIndex, playerName, playerCount);
+            Time.timeScale = 1f;
             SceneManager.LoadScene(2, LoadSceneMode.Single);
         }else if(string.Equals(action, "menu", StringComparison.OrdinalIgnoreCase))
         {
             yield return fadeScript.FadeOut(0.5f);
+            Time.timeScale = 1f;
             SceneManager.LoadScene(0, LoadSceneMode.Single);
         }
         else if (string.Equals(action, "settings", StringComparison.OrdinalIgnoreCase))
         {
             yield return fadeScript.FadeOut(0.5f);
+            Time.timeScale = 1f;
             SceneManager.LoadScene(1, LoadSceneMode.Single);
         }
         else if (string.Equals(action, "leaderboard", StringComparison.OrdinalIgnoreCase))
         {
             yield return fadeScript.FadeOut(0.5f);
+            Time.timeScale = 1f;
             SceneManager.LoadScene(3, LoadSceneMode.Single);
         }
     }
@@ -91,6 +95,7 @@ public class SceneChangerScript : MonoBehaviour
     IEnumerator LoadAfterDelay(string sceneName)
     {
         yield return new WaitForSecondsRealtime(loadDelay);
+        Time.timeScale = 1f;
         SceneManager.LoadScene(sceneName);
     }
 
