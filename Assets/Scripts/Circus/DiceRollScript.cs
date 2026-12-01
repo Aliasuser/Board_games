@@ -19,6 +19,7 @@ public class DiceRollScript : MonoBehaviour
     bool rolling;
     float rollStartTime;
     float stillTime;
+    CursorScript cursor;
     public bool IsRolling => rolling;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -31,6 +32,7 @@ public class DiceRollScript : MonoBehaviour
     {
         rb = GetComponent<Rigidbody>();
         rb.isKinematic = true;
+        cursor = FindFirstObjectByType<CursorScript>();
         pos = transform.position;
         transform.rotation = new Quaternion(Random.Range(0, 360), Random.Range(0, 360), Random.Range(0, 360), 0);
     }
@@ -95,9 +97,21 @@ public class DiceRollScript : MonoBehaviour
         }
     }
 
+    // "Prop" cursor while hovering the dice when it can be rolled (same as the dice in the main menu).
+    void OnMouseEnter()
+    {
+        if (canRoll && !rolling && enabled && cursor != null) cursor.OnPropCursor();
+    }
+
+    void OnMouseExit()
+    {
+        if (cursor != null) cursor.DefaultCursor();
+    }
+
     public void RollDice()
     {
         if (rolling) return;
+        if (cursor != null) cursor.DefaultCursor();
         firstThrow = true;
         isLanded = false;
         rolling = true;

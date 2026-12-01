@@ -23,6 +23,11 @@ public class CircusGameScript : MonoBehaviour
     [Tooltip("Seconds of victory dance before the Game Over screen appears.")]
     public float gameOverDelay = 2f;
 
+    [Header("Victory sound")]
+    [Tooltip("Played once when somebody wins. The background music stops.")]
+    public AudioClip victoryClip;
+    public AudioSource victorySource;
+
     [Header("Turns")]
     [Tooltip("Bots roll the dice on their own.")]
     public bool autoRollBots = true;
@@ -382,8 +387,20 @@ public class CircusGameScript : MonoBehaviour
         string result = "Score: " + score + " P\nTime: " + LeaderboardData.FormatTime(seconds) + "   Bad tiles: " + p.badTiles;
         if (rank > 0) result += "\n#" + rank + " on the leaderboard!";
 
+        PlayVictorySound();
         StartCoroutine(VictoryDance(p));
         StartCoroutine(ShowGameOver(winnerLine, result));
+    }
+
+    void PlayVictorySound()
+    {
+        if (MusicPlaylist.Instance != null) MusicPlaylist.Instance.Stop();   // starts again in the next scene
+        if (victoryClip == null) return;
+        if (victorySource == null) victorySource = gameObject.AddComponent<AudioSource>();
+        victorySource.loop = false;
+        victorySource.playOnAwake = false;
+        victorySource.volume = GameSettings.SfxVolume;
+        victorySource.PlayOneShot(victoryClip);
     }
 
     IEnumerator ShowGameOver(string winnerLine, string result)

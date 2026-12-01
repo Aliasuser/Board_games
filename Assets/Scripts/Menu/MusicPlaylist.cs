@@ -44,7 +44,7 @@ public class MusicPlaylist : MonoBehaviour
     public string soundsFolder = "Assets/Sounds";
 
     [Tooltip("Clips whose names contain any of these words are skipped (sound effects).")]
-    public List<string> ignoreNameContains = new List<string> { "ShakingDice" };
+    public List<string> ignoreNameContains = new List<string> { "ShakingDice", "Victory" };
 
     private AudioSource source;
     private int currentIndex = -1;
@@ -76,6 +76,7 @@ public class MusicPlaylist : MonoBehaviour
             }
             instance = this;
             DontDestroyOnLoad(gameObject);
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
         }
         else if (instance == null)
         {
@@ -94,12 +95,20 @@ public class MusicPlaylist : MonoBehaviour
     void Start()
     {
         if (isDuplicate) return;
-        if (playOnStart) Play();
+        if (playOnStart && currentIndex < 0) Play();
     }
 
     void OnDestroy()
     {
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
         if (instance == this) instance = null;
+    }
+
+    // Music that was stopped (e.g. for the victory sound) starts again in the next scene.
+    void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, UnityEngine.SceneManagement.LoadSceneMode mode)
+    {
+        if (this == null || source == null) return;
+        if (playOnStart && currentIndex < 0 && !source.isPlaying) Play();
     }
 
     void Update()
