@@ -6,6 +6,8 @@ public class NameScript : MonoBehaviour
 
     TextMeshPro tMP;
 
+    public string PlayerName => tMP != null ? tMP.text : name;
+
     void Awake()
     {
         tMP = transform.Find("NameField").gameObject.GetComponent<TextMeshPro>();

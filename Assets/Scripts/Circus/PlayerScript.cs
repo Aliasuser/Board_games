@@ -1,7 +1,6 @@
 using UnityEngine;
-using System.IO;
 using System;
-using UnityEngine;
+using System.Collections.Generic;
 
 public class PlayerScript : MonoBehaviour
 {
@@ -13,6 +12,9 @@ public class PlayerScript : MonoBehaviour
     int otherPlayersIndex;
     private const string playerNameTxt = "playernames";
 
+    // Visi uzspawnotie spēlētāji. [0] ir galvenais (cilvēks), pārējie - pretinieki.
+    public List<GameObject> SpawnedPlayers { get; } = new List<GameObject>();
+
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -20,8 +22,9 @@ public class PlayerScript : MonoBehaviour
         characterIndex = PlayerPrefs.GetInt("SelectedCharacter", 0);
         GameObject mainCharacter = Instantiate(playerPrefabs[characterIndex], spawnPoint.transform.position, Quaternion.identity);
         mainCharacter.GetComponent<NameScript>().SetPlayerName(PlayerPrefs.GetString("PlayerName", "PlayerName"));
+        SpawnedPlayers.Add(mainCharacter);
 
-        otherPlayers = new int[PlayerPrefs.GetInt("PlayerCount")];
+        otherPlayers = new int[PlayerPrefs.GetInt("PlayerCount", 1)];
         string[] nameArray = ReadLinesFromFile(playerNameTxt);
 
         for(int i= 0; i<otherPlayers.Length-1; i++)
@@ -29,7 +32,8 @@ public class PlayerScript : MonoBehaviour
             spawnPoint.transform.position += new Vector3(0.2f, 0, 0.8f);
             otherPlayersIndex = UnityEngine.Random.Range(0, playerPrefabs.Length);
             GameObject character = Instantiate(playerPrefabs[otherPlayersIndex], spawnPoint.transform.position, Quaternion.identity);
-            character.GetComponent<NameScript>().SetPlayerName(nameArray[UnityEngine.Random.Range(0, nameArray.Length)]);
+            character.GetComponent<NameScript>().SetPlayerName(nameArray.Length > 0 ? nameArray[UnityEngine.Random.Range(0, nameArray.Length)] : "Bots " + (i + 1));
+            SpawnedPlayers.Add(character);
         }
     }
 
