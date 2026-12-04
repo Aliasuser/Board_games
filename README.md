@@ -29,13 +29,14 @@ Vairāku spēlētāju galda spēle, kas veidota ar Unity. Spēlētājs izvēlas 
 | START | zila | sākuma lauciņš |
 | +2 / +3 | zaļa | lec uz priekšu par norādīto lauciņu skaitu |
 | ROLL AGAIN | oranža | met kauliņu vēlreiz |
-| -2 / -3 / -4 | sarkana | krīt atpakaļ par norādīto lauciņu skaitu |
+| -2 / -3 / -6 | sarkana | krīt atpakaļ par norādīto lauciņu skaitu |
 | SKIP | violeta | izlaid nākamo gājienu |
 | FINISH | dzeltena | uzvara |
 
 Zaļie un oranžie lauciņi ir "labie", sarkanie un violetie - "kaitējošie". Efekti neķēdējas: ja pēc lēciena nonāc uz cita īpašā lauciņa, tas nostrādā tikai nākamajā reizē.
 
-<img width="1348" height="759" alt="image" src="https://github.com/user-attachments/assets/63722982-eecd-4d99-929a-fa51d0d0601b" />
+<img width="1348" height="759" alt="image" src="https://github.com/user-attachments/assets/31b508e8-0d1c-48c1-b906-a848d781ac32" />
+
 
 ## Punkti un sasniegumu tabula
 
