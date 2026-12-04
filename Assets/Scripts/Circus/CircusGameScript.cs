@@ -33,10 +33,12 @@ public class CircusGameScript : MonoBehaviour
     public bool autoRollBots = true;
     public float botRollDelay = 1.2f;
 
-    [Header("Hopping")]
-    public float hopDuration = 0.35f;
-    public float hopHeight = 0.8f;
-    public float pauseBetweenHops = 0.08f;
+    [Header("Movement")]
+    [Tooltip("Seconds to walk from one tile to the next.")]
+    public float walkDurationPerTile = 0.45f;
+    [Tooltip("Winner's celebration jump.")]
+    public float jumpDuration = 0.35f;
+    public float jumpHeight = 0.8f;
     [Tooltip("Extra gap between the character's feet and the tile surface.")]
     public float standOffsetY = 0.02f;
 
@@ -319,40 +321,62 @@ public class CircusGameScript : MonoBehaviour
         yield return ApplyTile(p, extraRoll, false);
     }
 
-    // Moves a character by "steps" tiles (negative = backwards), one hop at a time.
+    // Moves a character by "steps" tiles (negative = backwards), walking tile by tile.
+    // Moving forward past the finish bounces back: the leftover steps are walked backwards,
+    // so the finish has to be reached with the exact number.
     IEnumerator Move(Player p, int steps)
     {
         int dir = steps > 0 ? 1 : -1;
+        bool bounced = false;
         SetWalking(p, true);
         for (int i = 0; i < Mathf.Abs(steps); i++)
         {
             int next = p.tile + dir;
-            if (next < 0 || next > board.LastIndex) break;   // stops at the finish
-            yield return Hop(p, next);
-            if (pauseBetweenHops > 0f) yield return new WaitForSeconds(pauseBetweenHops);
+            if (next > board.LastIndex)
+            {
+                dir = -1;   // reached the finish with steps left: turn around
+                next = p.tile + dir;
+                if (!bounced) ShowMessage("Too far! " + p.name + " walks back " + (Mathf.Abs(steps) - i), 1.8f);
+                bounced = true;
+            }
+            if (next < 0) break;   // can't go behind the start
+            yield return WalkTo(p, next);
         }
         SetWalking(p, false);
     }
 
-    IEnumerator Hop(Player p, int targetTile)
+    // Walks (with the walking animation) to the next tile, facing the direction of travel.
+    IEnumerator WalkTo(Player p, int targetTile)
     {
         Vector3 from = p.go.transform.position;
         Vector3 to = StandPosition(p, targetTile);
-        Face(p, to.x - from.x);
+        Face(p, from, to);
 
-        Vector3 baseScale = p.go.transform.localScale;
         float t = 0f;
         while (t < 1f)
         {
-            t += Time.deltaTime / hopDuration;
-            float k = Mathf.Clamp01(t);
-            Vector3 pos = Vector3.Lerp(from, to, k);
-            pos.y += Mathf.Sin(k * Mathf.PI) * hopHeight;
-            p.go.transform.position = pos;
+            t += Time.deltaTime / walkDurationPerTile;
+            p.go.transform.position = Vector3.Lerp(from, to, Mathf.Clamp01(t));
             yield return null;
         }
         p.go.transform.position = to;
         p.tile = targetTile;
+    }
+
+    // A jump on the spot (winner's celebration).
+    IEnumerator JumpInPlace(Player p)
+    {
+        Vector3 basePos = p.go.transform.position;
+        Vector3 baseScale = p.go.transform.localScale;
+        float t = 0f;
+        while (t < 1f)
+        {
+            t += Time.deltaTime / jumpDuration;
+            float k = Mathf.Clamp01(t);
+            p.go.transform.position = basePos + Vector3.up * Mathf.Sin(k * Mathf.PI) * jumpHeight;
+            yield return null;
+        }
+        p.go.transform.position = basePos;
 
         // Small squash on landing.
         float squash = 0f;
@@ -389,6 +413,7 @@ public class CircusGameScript : MonoBehaviour
 
         PlayVictorySound();
         StartCoroutine(VictoryDance(p));
+        StartCoroutine(LosersDie(p));
         StartCoroutine(ShowGameOver(winnerLine, result));
     }
 
@@ -415,10 +440,21 @@ public class CircusGameScript : MonoBehaviour
     {
         while (true)
         {
-            SetWalking(p, true);
-            yield return Hop(p, p.tile);
-            SetWalking(p, false);
+            yield return JumpInPlace(p);
             yield return new WaitForSeconds(0.3f);
+        }
+    }
+
+    // Everybody who lost plays their dying animation in the background.
+    IEnumerator LosersDie(Player winner)
+    {
+        foreach (Player p in players)
+        {
+            if (p == winner || p.animator == null) continue;
+            yield return new WaitForSeconds(Random.Range(0.1f, 0.4f));   // not all at the same moment
+            SetWalking(p, false);
+            if (HasParameter(p.animator, "die", AnimatorControllerParameterType.Trigger))
+                p.animator.SetTrigger("die");
         }
     }
 
@@ -427,11 +463,24 @@ public class CircusGameScript : MonoBehaviour
         return board.GetStandPosition(tile, p.slot) + Vector3.up * (p.feet + standOffsetY);
     }
 
-    void Face(Player p, float dx)
+    // Faces the character left / right according to how the movement looks on screen,
+    // so walking up the side columns and walking backwards also turn the character.
+    void Face(Player p, Vector3 from, Vector3 to)
     {
-        if (p.sprite == null || Mathf.Abs(dx) < 0.05f) return;
+        if (p.sprite == null) return;
+        float dx = to.x - from.x;
+        Camera cam = Camera.main;
+        if (cam != null) dx = cam.WorldToScreenPoint(to).x - cam.WorldToScreenPoint(from).x;
+        if (Mathf.Abs(dx) < 1f) return;   // straight towards / away from the camera: keep the current facing
         bool movingRight = dx > 0f;
         p.sprite.flipX = spritesFaceRight ? !movingRight : movingRight;
+    }
+
+    static bool HasParameter(Animator a, string name, AnimatorControllerParameterType type)
+    {
+        foreach (AnimatorControllerParameter cp in a.parameters)
+            if (cp.name == name && cp.type == type) return true;
+        return false;
     }
 
     void SetWalking(Player p, bool walking)
