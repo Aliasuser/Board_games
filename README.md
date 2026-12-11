@@ -15,7 +15,7 @@ Galvenajā izvēlnē spied **Start**. Tēla izvēles logā blakus vārda laukam 
 | Cilne | Ko izvēlas zem vārda lauka |
 |---|---|
 | **CIRCUS** | botu skaitu (1-7) |
-| **CHECKERS** | **VS BOT** (pret datoru) vai **2 PLAYERS** (divi spēlētāji pie viena datora) |
+| **CHECKERS** | **VS BOT** (pret datoru) vai **2 PLAYERS** (divi spēlētāji pie viena datora); izvēloties **2 PLAYERS**, parādās otrs lauks otrā spēlētāja vārdam |
 
 Izvēlētā spēle tiek atcerēta arī nākamajā reizē. Poga **Continue** rāda tikai izvēlētās spēles saglabāto gaitu.
 
@@ -57,7 +57,7 @@ Zaļie un oranžie lauciņi ir "labie", sarkanie un violetie - "kaitējošie". E
 ## Dambrete - kā spēlēt
 
 1. Galvenajā izvēlnē spied **Start** un izvēlies cilni **CHECKERS**.
-2. Izvēlies tēlu, ievadi vārdu un izvēlies **VS BOT** vai **2 PLAYERS**.
+2. Izvēlies tēlu, ievadi vārdu un izvēlies **VS BOT** vai **2 PLAYERS**. Spēlējot divatā, ievadi arī otrā spēlētāja vārdu (vismaz 3 burti); tas tiek atcerēts nākamajai reizei.
 3. Tavi kauliņi ir gaišie un stāv galdiņa apakšā, un pirmais gājiens vienmēr ir tavs. Pretiniekam ir sarkanie kauliņi un cits tēls.
 4. Uzspied uz sava kauliņa (izgaismoti dzelteni ir tie, ar kuriem var iet), tad uz baltā izgaismotā lauciņa, uz kuru iet.
 5. Ja sitienam ir vairāki lēcieni, tos izdara pa vienam, katru reizi uzspiežot nākamo lauciņu.
@@ -86,6 +86,8 @@ Katrā spēlē lauciņi tiek izvietoti nejauši, bet vienmēr spoguļattēlā ab
 | ICE | zila | kavējošs | spēlētājs izlaiž nākamo gājienu; lauciņš pēc tam pazūd |
 
 ### Animācijas, kursors un skaņas
+
+- Galdiņš stāv uz koka spēļu galda ar zaļu filca paklāju, apkārt ir kauliņi, klade, zīmulis un figūriņas.
 
 - Tēli iet pa diagonāli ar iešanas animāciju, sitot pietupjas un pārlec pāri pretiniekam, bet nositais tēls nomirst un iegrimst galdā.
 - Uz TRAP lauciņa tēls notrīc un iet atpakaļgaitā, uz ICE kļūst zilgans, bet kļūstot par dāmu, palec.
