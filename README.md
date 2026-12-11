@@ -5,7 +5,6 @@ Unity projekts ar divām vairāku spēlētāju galda spēlēm, kas izmanto vienu
 - **Cirks** - spēlētājs sacenšas ar datora pretiniekiem, metot 3D kauliņu un lecot pa 20 lauciņu laukumu. Uzvar tas, kurš pirmais sasniedz finišu.
 - **Dambrete** - 2.5D dambrete uz 8x8 galdiņa, kur kauliņi ir paši tēli. Var spēlēt pret datoru vai divatā pie viena datora, un uz galdiņa ir paātrinoši un kavējoši speciālie lauciņi.
 
-Dambrete ir izstrādāta Git zarā `dambrete`.
 <img width="1342" height="754" alt="image" src="https://github.com/user-attachments/assets/788325fa-0f76-47dd-a8ae-36debafd03b5" />
 
 ## Spēles izvēle
@@ -15,7 +14,7 @@ Galvenajā izvēlnē spied **Start**. Tēla izvēles logā blakus vārda laukam 
 | Cilne | Ko izvēlas zem vārda lauka |
 |---|---|
 | **CIRCUS** | botu skaitu (1-7) |
-| **CHECKERS** | **VS BOT** (pret datoru) vai **2 PLAYERS** (divi spēlētāji pie viena datora); izvēloties **2 PLAYERS**, parādās otrs lauks otrā spēlētāja vārdam |
+| **CHECKERS** | VS BOT (pret datoru) vai 2 PLAYERS (divi spēlētāji pie viena datora); izvēloties 2 PLAYERS, parādās otrs lauks otrā spēlētāja vārdam |
 
 Izvēlētā spēle tiek atcerēta arī nākamajā reizē. Poga **Continue** rāda tikai izvēlētās spēles saglabāto gaitu.
 
@@ -62,6 +61,9 @@ Zaļie un oranžie lauciņi ir "labie", sarkanie un violetie - "kaitējošie". E
 4. Uzspied uz sava kauliņa (izgaismoti dzelteni ir tie, ar kuriem var iet), tad uz baltā izgaismotā lauciņa, uz kuru iet.
 5. Ja sitienam ir vairāki lēcieni, tos izdara pa vienam, katru reizi uzspiežot nākamo lauciņu.
 
+<img width="893" height="502" alt="image" src="https://github.com/user-attachments/assets/d4b63e6a-ec7c-4b2a-901f-7de6b3135208" />
+
+
 ### Noteikumi
 
 Spēle notiek pēc latviešu (krievu) dambretes noteikumiem:
@@ -85,15 +87,8 @@ Katrā spēlē lauciņi tiek izvietoti nejauši, bet vienmēr spoguļattēlā ab
 | TRAP | sarkana | kavējošs | kauliņš tiek atstumts vienu lauciņu atpakaļ uz savu pusi; lauciņš pēc tam pazūd |
 | ICE | zila | kavējošs | spēlētājs izlaiž nākamo gājienu; lauciņš pēc tam pazūd |
 
-### Animācijas, kursors un skaņas
+<img width="888" height="504" alt="image" src="https://github.com/user-attachments/assets/2a5f462f-b90c-4c06-ba98-6d233a13067e" />
 
-- Galdiņš stāv uz koka spēļu galda ar zaļu filca paklāju, apkārt ir kauliņi, klade, zīmulis un figūriņas.
-
-- Tēli iet pa diagonāli ar iešanas animāciju, sitot pietupjas un pārlec pāri pretiniekam, bet nositais tēls nomirst un iegrimst galdā.
-- Uz TRAP lauciņa tēls notrīc un iet atpakaļgaitā, uz ICE kļūst zilgans, bet kļūstot par dāmu, palec.
-- Beigās uzvarētāja tēli lēkā, zaudētāja tēli nomirst.
-- Kursors mainās, kad tas ir virs kauliņa, ar kuru var iet, vai virs lauciņa, uz kuru var iet. Izgaismots tiek arī pēdējais gājiens.
-- Skaņas ir kauliņa izvēlei, gājienam, sitienam, dāmai, speciālajiem lauciņiem un kļūdainam klikšķim, kā arī uzvaras melodija.
 
 ### Dambretes vadība
 
@@ -113,7 +108,9 @@ Kad kāds uzvar, rezultāts tiek saglabāts sasniegumu tabulā (**Leaderboard**)
 
 Poga **Reset** izdzēš tās spēles rezultātus, kuras cilne ir atvērta. Lai nejauši neizdzēstu, poga vispirms jautā **Sure?** un rezultāti tiek izdzēsti tikai pēc otrā klikšķa (3 sekunžu laikā). Otras spēles rezultāti paliek.
 
-<img width="1232" height="750" alt="image" src="https://github.com/user-attachments/assets/1b35eec0-061a-43b7-94b6-a575813c3777" />
+<img width="1232" height="720" alt="image" src="https://github.com/user-attachments/assets/992e04de-bf17-4094-ab8b-47063948c773" />
+
+
 
 ## Saglabāšana
 
@@ -135,7 +132,3 @@ Saglabātie faili atrodas `Application.persistentDataPath` mapē:
 - `leaderboard_checkers.json` - dambretes sasniegumu tabula
 
 Windows datorā tā parasti ir `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Board_game`.
-
-## Izmantotie resursi
-
-- Dambretes galdiņš, kauliņi un rotājumi uz galda: Unity Asset Store pakete **Board Game Essentials** (`Assets/DanielRiches/BoardGameEssentials`).
