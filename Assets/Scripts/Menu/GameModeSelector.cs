@@ -22,6 +22,8 @@ public class GameModeSelector : MonoBehaviour
     public ContinueGameScript continueGame;
     [Tooltip("Small board icon / title above the stage that shows the picked game.")]
     public TMP_Text modeTitle;
+    [Tooltip("Name field of the second player, only shown for checkers with 2 PLAYERS.")]
+    public GameObject secondNameField;
 
     static readonly List<string> CircusOptions = new List<string> { "1 BOT", "2 BOTS", "3 BOTS", "4 BOTS", "5 BOTS", "6 BOTS", "7 BOTS" };
     static readonly List<string> CheckersOptions = new List<string> { "VS BOT", "2 PLAYERS" };
@@ -39,6 +41,22 @@ public class GameModeSelector : MonoBehaviour
         if (checkersButton != null) checkersButton.onClick.AddListener(SelectCheckers);
         circusChoice = Mathf.Max(0, PlayerPrefs.GetInt("PlayerCount", 1) - 1);
         checkersChoice = GameMode.CheckersVsBot ? 0 : 1;
+        if (optionsDropdown != null) optionsDropdown.onValueChanged.AddListener(_ => UpdateSecondName());
+        if (secondNameField != null)
+        {
+            var input = secondNameField.GetComponent<TMP_InputField>();
+            if (input != null && string.IsNullOrEmpty(input.text)) input.text = PlayerPrefs.GetString("Player2Name", "");
+        }
+    }
+
+    // The second name field appears only when two people play checkers.
+    void UpdateSecondName()
+    {
+        if (secondNameField == null) return;
+        bool show = Mode == GameType.Checkers && optionsDropdown != null && optionsDropdown.value == 1;
+        if (secondNameField.activeSelf == show) return;
+        secondNameField.SetActive(show);
+        if (show && isActiveAndEnabled) StartCoroutine(Pop(secondNameField.transform, 1f));
     }
 
     void OnEnable()
@@ -84,12 +102,13 @@ public class GameModeSelector : MonoBehaviour
         Style(checkersButton, mode == GameType.Checkers);
 
         if (continueGame != null) continueGame.Refresh();
+        UpdateSecondName();
 
         if (animate)
         {
             Button picked = mode == GameType.Circus ? circusButton : checkersButton;
             if (popRoutine != null) StopCoroutine(popRoutine);
-            if (picked != null) popRoutine = StartCoroutine(Pop(picked.transform));
+            if (picked != null) popRoutine = StartCoroutine(Pop(picked.transform, selectedScale));
         }
     }
 
@@ -103,7 +122,7 @@ public class GameModeSelector : MonoBehaviour
     }
 
     // Little bounce when a tab is picked.
-    IEnumerator Pop(Transform t)
+    IEnumerator Pop(Transform t, float baseScale)
     {
         float time = 0f;
         const float duration = 0.25f;
@@ -111,10 +130,10 @@ public class GameModeSelector : MonoBehaviour
         {
             time += Time.unscaledDeltaTime;
             float k = Mathf.Clamp01(time / duration);
-            t.localScale = Vector3.one * (selectedScale + Mathf.Sin(k * Mathf.PI) * 0.12f);
+            t.localScale = Vector3.one * (baseScale + Mathf.Sin(k * Mathf.PI) * 0.12f);
             yield return null;
         }
-        t.localScale = Vector3.one * selectedScale;
+        t.localScale = Vector3.one * baseScale;
     }
 
     // Dropdown value for the picked game (circus: bots - 1, checkers: 0 = vs bot, 1 = two players).

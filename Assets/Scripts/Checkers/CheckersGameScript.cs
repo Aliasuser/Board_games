@@ -136,7 +136,8 @@ public class CheckersGameScript : MonoBehaviour
         // The second side gets a different character, so the two armies are easy to tell apart.
         int other = UnityEngine.Random.Range(0, characterPrefabs.Length - 1);
         if (other >= character) other++;
-        string otherName = vsBot ? RandomName(playerName) : "Player 2";
+        string otherName = vsBot ? RandomName(playerName) : PlayerPrefs.GetString("Player2Name", "Player 2");
+        if (!vsBot && otherName == playerName) otherName += " 2";   // keep the two names apart
 
         players[0] = new Player { name = playerName, characterIndex = character, isHuman = true, side = Side.White };
         players[1] = new Player { name = otherName, characterIndex = other, isHuman = !vsBot, side = Side.Black };

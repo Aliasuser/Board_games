@@ -14,6 +14,8 @@ public class ChooseCharacterScript : MonoBehaviour
     public SceneChangerScript sceneChangerScript;
     [Tooltip("Circus / Checkers tabs. Without it the Play button always starts the circus game.")]
     public GameModeSelector gameModeSelector;
+    [Tooltip("Name of the second player (checkers, 2 PLAYERS). Shown by GameModeSelector only in that mode.")]
+    public TMPro.TMP_InputField secondNameField;
 
    
     void Awake()
@@ -59,7 +61,19 @@ public class ChooseCharacterScript : MonoBehaviour
             PlayerPrefs.SetString("PlayerName", characterName);
             if (checkers)
             {
-                GameMode.CheckersVsBot = option == 0;
+                bool vsBot = option == 0;
+                if (!vsBot && secondNameField != null)
+                {
+                    // Two people: the second player needs a name too.
+                    string secondName = secondNameField.text.Trim();
+                    if (secondName.Length < 3)
+                    {
+                        secondNameField.Select();
+                        return;
+                    }
+                    PlayerPrefs.SetString("Player2Name", secondName);
+                }
+                GameMode.CheckersVsBot = vsBot;
                 StartCoroutine(sceneChangerScript.Delay("checkers", characterIndex, characterName, 2));
             }
             else
