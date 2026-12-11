@@ -27,12 +27,27 @@ public class SceneChangerScript : MonoBehaviour
         StartCoroutine(Delay("quit", -1, "", -1));
     }
 
-    // Saves the circus game if we are leaving it in the middle of a game. Returns true if it saved.
+    // Saves the circus or checkers game if we are leaving it in the middle of a game.
+    // Returns true if it saved. Also remembers which game it was, so "Back" / "Continue" return to it.
     static bool SaveGameIfInProgress()
     {
-        CircusGameScript game = FindFirstObjectByType<CircusGameScript>();
-        return game != null && game.SaveProgress();
+        CircusGameScript circus = FindFirstObjectByType<CircusGameScript>();
+        if (circus != null && circus.SaveProgress())
+        {
+            GameMode.Current = GameType.Circus;
+            return true;
+        }
+        CheckersGameScript checkers = FindFirstObjectByType<CheckersGameScript>();
+        if (checkers != null && checkers.SaveProgress())
+        {
+            GameMode.Current = GameType.Checkers;
+            return true;
+        }
+        return false;
     }
+
+    // Is there a saved game of the currently picked board game?
+    static bool HasSaveForCurrentGame => GameMode.Current == GameType.Checkers ? CheckersSave.HasSave : GameSave.HasSave;
 
     public IEnumerator Delay(string action, int charIndex, string playerName, int playerCount)
     {
@@ -70,6 +85,7 @@ public class SceneChangerScript : MonoBehaviour
         {
             yield return fadeScript.FadeOut(0.5f);
             saveLoadScript.SavePlayerData(charIndex, playerName, playerCount);
+            CheckersSave.ResumeRequested = false;   // new game
             Time.timeScale = 1f;
             SceneManager.LoadScene(GameMode.CheckersScene, LoadSceneMode.Single);
         }
@@ -94,9 +110,17 @@ public class SceneChangerScript : MonoBehaviour
         else if (string.Equals(action, "continue", StringComparison.OrdinalIgnoreCase))
         {
             yield return fadeScript.FadeOut(0.5f);
-            GameSave.ResumeRequested = true;
             Time.timeScale = 1f;
-            SceneManager.LoadScene(2, LoadSceneMode.Single);
+            if (GameMode.Current == GameType.Checkers)
+            {
+                CheckersSave.ResumeRequested = true;
+                SceneManager.LoadScene(GameMode.CheckersScene, LoadSceneMode.Single);
+            }
+            else
+            {
+                GameSave.ResumeRequested = true;
+                SceneManager.LoadScene(2, LoadSceneMode.Single);
+            }
         }
     }
 
@@ -125,17 +149,17 @@ public class SceneChangerScript : MonoBehaviour
         StartCoroutine(Delay("leaderboard", -1, "", -1));
     }
 
-    // Continue the saved game (character select).
+    // Continue the saved game of the picked board game (character select).
     public void ContinueGame()
     {
-        if (!GameSave.HasSave) return;
+        if (!HasSaveForCurrentGame) return;
         StartCoroutine(Delay("continue", -1, "", -1));
     }
 
     // "Back" in Settings / Leaderboard: back to the game if we came from it, otherwise to the main menu.
     public void Back()
     {
-        if (GameSave.ReturnToGame && GameSave.HasSave)
+        if (GameSave.ReturnToGame && HasSaveForCurrentGame)
         {
             GameSave.ReturnToGame = false;
             StartCoroutine(Delay("continue", -1, "", -1));

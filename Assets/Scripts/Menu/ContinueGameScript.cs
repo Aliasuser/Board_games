@@ -22,8 +22,14 @@ public class ContinueGameScript : MonoBehaviour
 
     public void Refresh()
     {
-        // The circus save is only offered while the circus game is picked.
-        GameSave.Data save = GameMode.Current == GameType.Circus ? GameSave.Load() : null;
+        // Only the save of the picked board game is offered.
+        if (GameMode.Current == GameType.Checkers)
+        {
+            RefreshCheckers();
+            return;
+        }
+
+        GameSave.Data save = GameSave.Load();
         if (continueRoot != null) continueRoot.SetActive(save != null);
         if (save == null) return;
 
@@ -36,6 +42,32 @@ public class ContinueGameScript : MonoBehaviour
             infoText.text = me.name + " - " + character + "\n"
                 + "Tile " + me.tile + "/" + (save.tileCount - 1)
                 + "  -  " + bots + (bots == 1 ? " bot" : " bots")
+                + "  -  " + LeaderboardData.FormatTime(save.elapsedSeconds);
+        }
+
+        if (characterImage != null && characterSprites != null && me.characterIndex >= 0 && me.characterIndex < characterSprites.Length)
+            characterImage.sprite = characterSprites[me.characterIndex];
+    }
+
+    void RefreshCheckers()
+    {
+        CheckersSave.Data save = CheckersSave.Load();
+        if (continueRoot != null) continueRoot.SetActive(save != null);
+        if (save == null) return;
+
+        CheckersSave.SavedPlayer me = save.players[0];
+        CheckersSave.SavedPlayer other = save.players[1];
+        int mine = 0, theirs = 0;
+        foreach (CheckersSave.SavedPiece p in save.pieces)
+        {
+            if (p.side == Side.White) mine++;
+            else theirs++;
+        }
+
+        if (infoText != null)
+        {
+            infoText.text = me.name + " vs " + other.name + (other.isHuman ? "" : " (bot)") + "\n"
+                + "Pieces " + mine + ":" + theirs
                 + "  -  " + LeaderboardData.FormatTime(save.elapsedSeconds);
         }
 
