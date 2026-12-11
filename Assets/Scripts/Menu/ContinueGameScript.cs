@@ -22,7 +22,8 @@ public class ContinueGameScript : MonoBehaviour
 
     public void Refresh()
     {
-        GameSave.Data save = GameSave.Load();
+        // The circus save is only offered while the circus game is picked.
+        GameSave.Data save = GameMode.Current == GameType.Circus ? GameSave.Load() : null;
         if (continueRoot != null) continueRoot.SetActive(save != null);
         if (save == null) return;
 

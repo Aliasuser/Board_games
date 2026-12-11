@@ -65,7 +65,15 @@ public class SceneChangerScript : MonoBehaviour
             GameSave.ResumeRequested = false;   // new game
             Time.timeScale = 1f;
             SceneManager.LoadScene(2, LoadSceneMode.Single);
-        }else if(string.Equals(action, "menu", StringComparison.OrdinalIgnoreCase))
+        }
+        else if (string.Equals(action, "checkers", StringComparison.OrdinalIgnoreCase))
+        {
+            yield return fadeScript.FadeOut(0.5f);
+            saveLoadScript.SavePlayerData(charIndex, playerName, playerCount);
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(GameMode.CheckersScene, LoadSceneMode.Single);
+        }
+        else if(string.Equals(action, "menu", StringComparison.OrdinalIgnoreCase))
         {
             yield return fadeScript.FadeOut(0.5f);
             Time.timeScale = 1f;

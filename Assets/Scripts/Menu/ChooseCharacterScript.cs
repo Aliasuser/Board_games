@@ -12,6 +12,8 @@ public class ChooseCharacterScript : MonoBehaviour
     string characterName;
     public int playerCount;
     public SceneChangerScript sceneChangerScript;
+    [Tooltip("Circus / Checkers tabs. Without it the Play button always starts the circus game.")]
+    public GameModeSelector gameModeSelector;
 
    
     void Awake()
@@ -49,13 +51,23 @@ public class ChooseCharacterScript : MonoBehaviour
     public void Play()
     {
         characterName = inputField.GetComponent<TMPro.TMP_InputField>().text;
-        playerCount = countField.GetComponent<TMPro.TMP_Dropdown>().value+1;
+        int option = countField.GetComponent<TMPro.TMP_Dropdown>().value;
+        bool checkers = gameModeSelector != null && gameModeSelector.Mode == GameType.Checkers;
         if (characterName.Length > 2)
         {
             PlayerPrefs.SetInt("SelectedCharacter", characterIndex);
             PlayerPrefs.SetString("PlayerName", characterName);
-            PlayerPrefs.SetInt("PlayerCount", playerCount);
-            StartCoroutine(sceneChangerScript.Delay("play", characterIndex, characterName, playerCount));
+            if (checkers)
+            {
+                GameMode.CheckersVsBot = option == 0;
+                StartCoroutine(sceneChangerScript.Delay("checkers", characterIndex, characterName, 2));
+            }
+            else
+            {
+                playerCount = option + 1;
+                PlayerPrefs.SetInt("PlayerCount", playerCount);
+                StartCoroutine(sceneChangerScript.Delay("play", characterIndex, characterName, playerCount));
+            }
         }
         else
         {
